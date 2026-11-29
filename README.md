@@ -8,6 +8,15 @@ A small Windows tray app that watches a GitHub pull-request search and shows a c
 - **Right-click:** Open in browser, Refresh now, Settings…, Exit.
 - **Hover:** the tooltip shows the current count and when it was last updated. A grey circle means something went wrong (bad token, network, rate limit), and the tooltip says what.
 
+## Download
+
+Get the latest version from the [Releases page](https://github.com/hannah-personal/github-pr-watcher-windows/releases/latest). There are two files:
+
+- **PrTray.exe** (recommended): works on any Windows 10 or 11 PC. It's a larger download because it includes everything it needs.
+- **PrTray-lite.exe**: a much smaller download, but it only runs if the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) is installed.
+
+There's no installer: put the exe wherever you like and run it. Windows may show a SmartScreen warning the first time, because the app isn't signed. Click **More info**, then **Run anyway**.
+
 ## Build
 
 Requires the .NET 10 SDK.
@@ -27,7 +36,7 @@ This exe needs the .NET 10 Desktop Runtime installed. If the target machine does
 
 ## Setup
 
-1. Build it (see above) and run `PrTray.exe`. Settings opens on first run.
+1. Download (or build) and run `PrTray.exe`. Settings opens on first run.
 2. **View URL or query:** paste a URL such as `https://github.com/pulls?q=is%3Aopen+is%3Apr+review-requested%3A%40me` or a raw query such as `is:open is:pr author:@me`. If you leave out `is:pr`, the app adds it.
 3. **GitHub token:** create a [classic personal access token](https://github.com/settings/tokens/new?scopes=repo&description=PR%20Tray) with the `repo` scope (needed for private repos). You can use a fine-grained token with read access to Pull requests instead. The token is encrypted by Windows for your user account and saved in `%APPDATA%\PrTray\settings.json`.
 4. **Thresholds:** the lowest threshold is the count at or below which the circle shows the low colour (green by default). The highest threshold is the count at which it turns fully to the high colour (red). The middle colour falls halfway between. Click a swatch to change any of the three colours.
@@ -52,3 +61,7 @@ This exe needs the .NET 10 Desktop Runtime installed. If the target machine does
 | `Browser.cs` | Opens a URL in the default browser. |
 
 A refresh goes like this: the timer ticks → `TrayContext.RefreshAsync` → `QueryParser.Parse` → `GitHubClient.CountSearchResultsAsync` → `ColorScale.ForCount` → `IconRenderer.CreateIcon`.
+
+## Releasing a new version
+
+Bump `<Version>` in `PrTray.csproj` as part of your PR, then merge it into main. The [release workflow](.github/workflows/release.yml) builds both exes and publishes them as a GitHub release, with notes listing the merged PRs. Merges that don't change the version don't publish anything.

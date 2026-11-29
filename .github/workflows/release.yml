@@ -1,0 +1,72 @@
+# Publishes a GitHub release whenever main gets a version that hasn't been released yet.
+
+name: Release
+
+on:
+  push:
+    branches: [main]   # A merged PR is a push to main.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check whether this version is already released
+        id: version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content PrTray.csproj)).Project.PropertyGroup.Version
+          $tagExists = [bool](git ls-remote --tags origin "refs/tags/v$version")
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "should_release=$((-not $tagExists).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if ($tagExists) { Write-Host "v$version is already released: nothing to do." }
+
+      - uses: actions/setup-dotnet@v5
+        if: steps.version.outputs.should_release == 'true'
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build both exes
+        if: steps.version.outputs.should_release == 'true'
+        shell: pwsh
+        run: |
+          # Standalone: the .NET runtime is bundled inside, so it runs on any Windows PC.
+          dotnet publish PrTray.csproj -c Release -r win-x64 -p:PublishSingleFile=true -p:DebugType=none `
+            --self-contained true -p:EnableCompressionInSingleFile=true -o out/standalone
+
+          # Lite: needs the .NET 10 Desktop Runtime installed on the PC.
+          dotnet publish PrTray.csproj -c Release -r win-x64 -p:PublishSingleFile=true -p:DebugType=none `
+            --self-contained false -o out/lite
+
+          Move-Item out/standalone/PrTray.exe PrTray.exe
+          Move-Item out/lite/PrTray.exe PrTray-lite.exe
+
+      - name: Publish the release
+        if: steps.version.outputs.should_release == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $notes = @"
+          ## Which file should I download?
+
+          - **PrTray.exe** (recommended): works on any Windows 10 or 11 PC. It's a larger download because it includes everything it needs.
+          - **PrTray-lite.exe**: a much smaller download, but it only runs if the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) is installed.
+
+          Windows may show a SmartScreen warning the first time you run it, because the app isn't signed. Click **More info**, then **Run anyway**.
+          "@
+
+          # "file#label" sets the name shown on the release page. --generate-notes adds the merged PRs after $notes.
+          gh release create "v$env:VERSION" `
+            "PrTray.exe#PrTray.exe: standalone, runs on any Windows PC (recommended)" `
+            "PrTray-lite.exe#PrTray-lite.exe: requires the .NET 10 Desktop Runtime" `
+            --title "PR Tray $env:VERSION" `
+            --target $env:GITHUB_SHA `
+            --notes $notes `
+            --generate-notes

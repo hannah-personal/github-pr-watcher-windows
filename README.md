@@ -10,7 +10,7 @@ A small Windows tray app that watches a GitHub pull-request search and shows a c
 
 ## Build
 
-Requires the .NET 8 SDK.
+Requires the .NET 10 SDK.
 
 ```
 dotnet build
@@ -23,7 +23,7 @@ To produce a single exe in `publish/`:
 dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 ```
 
-This exe needs the .NET 8 Desktop Runtime installed. If the target machine doesn't have it, use `--self-contained true`, which builds a larger exe with the runtime bundled.
+This exe needs the .NET 10 Desktop Runtime installed. If the target machine doesn't have it, use `--self-contained true`, which builds a larger exe with the runtime bundled.
 
 ## Setup
 

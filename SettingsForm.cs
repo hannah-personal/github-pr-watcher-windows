@@ -1,4 +1,6 @@
-﻿namespace PrTray;
+﻿using System.ComponentModel;
+
+namespace PrTray;
 
 public sealed class SettingsForm : Form
 {
@@ -322,6 +324,7 @@ public sealed class SettingsForm : Form
             Click += (_, _) => PickColor();
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string Hex
         {
             get => _hex;
